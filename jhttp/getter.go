@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -258,7 +259,7 @@ func parseNumber(s string) (any, bool) {
 		return z, true
 	}
 	v, err := strconv.ParseFloat(s, 64)
-	if err == nil {
+	if err == nil && !math.IsNaN(v) && !math.IsInf(v, 0) {
 		return v, true
 	}
 	return nil, false

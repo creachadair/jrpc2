@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -117,6 +119,10 @@ func TestParseQuery(t *testing.T) {
 				"your":  nil,
 				"soul":  "",
 			}, ""},
+		{`http://example.com/echo?nan=NaN&inf=Inf&neg=-Inf&infinity=Infinity`,
+			"", "echo", map[string]any{
+				"nan": "NaN", "inf": "Inf", "neg": "-Inf", "infinity": "Infinity",
+			}, ""},
 
 		// Valid: Quoted strings, numbers, Booleans.
 		{`http://foo.com:1999/go/west/?alpha=%22xyz%22&bravo=3&charlie=true&delta=false&echo=3.2`,
@@ -163,6 +169,23 @@ func TestParseQuery(t *testing.T) {
 				if diff := cmp.Diff(test.want, params); diff != "" {
 					t.Errorf("Wrong params: (-want, +got)\n%s", diff)
 				}
+			}
+		})
+	}
+}
+
+func TestGetterParseQueryNonFinite(t *testing.T) {
+	g := jhttp.NewGetter(handler.Map{
+		"echo": handler.NewPos(func(ctx context.Context, value string) string { return value }, "value"),
+	}, &jhttp.GetterOptions{ParseRequest: jhttp.ParseQuery})
+	t.Cleanup(func() { checkClose(t, g) })
+
+	for _, value := range []string{"NaN", "Inf", "-Inf", "Infinity"} {
+		t.Run(value, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			g.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/echo?value="+url.QueryEscape(value), nil))
+			if rec.Code != http.StatusOK || rec.Body.String() != strconv.Quote(value) {
+				t.Errorf("response: got %d %s, want 200 %q", rec.Code, rec.Body.String(), strconv.Quote(value))
 			}
 		})
 	}
