@@ -119,6 +119,8 @@ func TestParseQuery(t *testing.T) {
 				"your":  nil,
 				"soul":  "",
 			}, ""},
+
+		// Valid: Floating-point NaN and infinities, treated as strings.
 		{`http://example.com/echo?nan=NaN&inf=Inf&neg=-Inf&infinity=Infinity`,
 			"", "echo", map[string]any{
 				"nan": "NaN", "inf": "Inf", "neg": "-Inf", "infinity": "Infinity",
